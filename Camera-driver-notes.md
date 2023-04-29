@@ -1,4 +1,4 @@
-Extracted from a machine-translated copy of Rockchip_Driver_Guide_VI_CN_v1.1.1.pdf
+Based on a machine-translated copy of Rockchip_Driver_Guide_VI_CN_v1.1.1.pdf. Covers device tree configuration only, and only for RK3588/RK3588S.  Has some paraphrasing/rewording for clarity, hopefully without loss of accuracy.
 
 
 # RK3588 features
@@ -85,3 +85,194 @@ The ISP blocks support "pass-through" (or "straight-through") and "read-back" mo
 * Readback: refers to the data collected by VICAP to DDR. After the application obtains the data, it pushes the buffer address to the ISP, and the ISP then obtains the image data from DDR.
 
 When configuring the device tree, if an ISP is only configured with one virtual node, the pass-through mode is used by default, and if multiple virtual nodes are configured, the readback mode is used.
+
+# Device Tree Configuration Example
+Example DTS fragment for configuring an IMX464 sensor connected to DPHY1.
+```
+/{
+	vcc_mipicsi1: vcc-mipicsi1-regulator {
+		compatible = "regulator-fixed";
+		gpio = <&gpio4 RK_PA6 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&mipicsi1_pwr>;
+		regulator-name = "vcc_mipicsi1";
+		enable-active-high;
+	};
+};
+
+&csi2_dphy1_hw {
+	status = "okay";
+};
+
+&csi2_dphy3 {
+	status = "okay";
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			mipi_in_ucam: endpoint@1
+			{
+				reg = <1>;
+				remote-endpoint = <&imx464_out>;
+				data-lanes = <1 2 3 4>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			csidphy3_out: endpoint@0
+			{
+				reg = <0>;
+				remote-endpoint = <&mipi4_csi2_input>;
+			};
+		};
+	};
+};
+
+
+&i2c4 {
+	status = "okay";
+	pinctrl-0 = <&i2c4m3_xfer>;
+	imx464: imx464@36 {
+		compatible = "sony,imx464";
+		status = "okay";
+		reg = <0x36>;
+		clocks = <&cru CLK_MIPI_CAMARAOUT_M4>;
+		clock-names = "xvclk";
+		pinctrl-names = "default";
+		pinctrl-0 = <&mipim0_camera4_clk>;
+		avdd-supply = <&vcc_mipicsi1>;
+		reset-gpios = <&gpio1 RK_PD6 GPIO_ACTIVE_HIGH>;
+		pwdn-gpios = <&gpio3 RK_PC1 GPIO_ACTIVE_HIGH>;
+		rockchip,camera-module-index = <0>;
+		rockchip,camera-module-facing = "back";
+		rockchip,camera-module-name = "CMK-OT1980-PX1";
+		rockchip,camera-module-lens-name = "SHG102";
+		port {
+			imx464_out: endpoint {
+				remote-endpoint = <&mipi_in_ucam>;
+				data-lanes = <1 2 3 4>;
+			};
+		};
+	};
+};
+
+&mipi4_csi2 {
+	status = "okay";
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		port@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			mipi4_csi2_input: endpoint@1 {
+				reg = <1>;
+				remote-endpoint = <&csidphy3_out>;
+			};
+		};
+		port@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			mipi4_csi2_output: endpoint@0 {
+				reg = <0>;
+				remote-endpoint = <&cif_mipi_in4>;
+			};
+		};
+	};
+};
+
+
+&pinctrl {
+	cam {
+		mipicsi1_pwr: mipicsi1-pwr {
+			rockchip,pins = /*camera power en */ <4 RK_PA6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+};
+
+&rkcif
+{
+	status = "okay";
+};
+
+&rkcif_mipi_lvds4 {
+	status = "okay";
+	port { cif_mipi_in4: endpoint {
+			remote-endpoint = <&mipi4_csi2_output>;
+		};
+	};
+};
+
+&rkcif_mipi_lvds4_sditf {
+	status = "okay";
+	port {
+		mipi4_lvds_sditf: endpoint {
+			remote-endpoint = <&isp0_vir0>;
+		};
+	};
+};
+
+&rkcif_mmu {
+	status = "okay";
+};
+
+#if 1
+&rkisp0 {
+	status = "okay";
+	/* the max input wh and fps of multi sensor */
+	//max-input = <2688 152030 >; /* multi-cam sensor resolution is different, need to configure */
+};
+
+&isp0_mmu {
+	status = "okay";
+};
+#else
+ /*
+  * Sensor resolution greater than 16M (4672x3504) requires 2 isp composite
+  * processing, only supports single camera
+  * Dual isp case need width 32 align
+  */
+&rkisp_unite_mmu {
+	status = "okay";
+};
+
+&rkisp_unite {
+	status = "okay";
+};
+
+&rkisp0_vir0 {
+	status = "okay";
+	rockchip,hw = <&rkisp_unite>;
+};
+#endif
+
+&rkisp0_vir0 {
+	status = "okay";
+	port {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		isp0_vir0: endpoint@0 {
+			reg = <0>;
+			remote-endpoint = <&mipi4_lvds_sditf>;
+		};
+	};
+};
+```
+
+* `data-lanes` must specify the number of lanes used, otherwise it cannot be recognized as MIPI type
+* dphy needs to be linked to the csi host node, and `csi2_dphy3` corresponds to `mipi4_csi2`; `csi2_dphy3` is only
+a logical node and needs to rely on the physical node `csi2_dphy1_hw`
+* `rkcif_mipi_lvds4` is one of the logical nodes of VICAP, and the physical node `rkcif` and the corresponding `iommu` need to be configured. * `rkcif_mipi_lvds4_sditf` is a virtual child node, a virtual node of `rkcif_mipi_lvds4`, used to link to the ISP.
+
+## Power configuration
+
+The sensor driver generally implements the three power supply operations: avdd, dvdd, and dovdd. If you use a power supply similar to the RK809, you can configure it directly on the sensor node. If you use an external power supply such as an LDO, the enable pin is controlled by a GPIO. You can refer to `vcc_mipicsi1` to configure it. The power node can be powered on and off by
+reference counting, which is suitable for multiple devices using the same power supply.
+
+It is recommended to supply the dvdd power supply separately when multiple cameras are used. Avdd/dovdd can be shared. When dvdd is shared, if the power draw is relatively large, there may be a momentary shortage of supply, which will affect the image quality and even fail to produce pictures.
