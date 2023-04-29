@@ -45,3 +45,43 @@ Extracted from a machine-translated copy of Rockchip_Driver_Guide_VI_CN_v1.1.1.p
 | rkispp_scale2 | v4l2_vdevcapture | YUV format, full or scaled resolution (range 1-8 ratio).  Max width 1280 |
 
 # VI path on RK3588
+![rk3588-vi-structure](https://user-images.githubusercontent.com/3137284/235304248-6287ff76-e2d6-4c35-ac2e-18040849dbf4.jpg)
+
+## Multi-sensor support
+![rk3588-multi-sensor](https://user-images.githubusercontent.com/3137284/235304334-a1b9bec2-c819-43b0-890c-d6d34e100a46.jpg)
+
+The RK3588 supports two DCPHYs, node names `csi2_dcphy0` and `csi2_dcphy1`. Each DCPHY supports
+simultaneous use of RX/TX, and RX is used for camera input. The hardware supports DPHY/CPHY protocol multiplexing; it should be noted that
+the TX/RX of the same dcphy can only use DPHY or CPHY at the same time. For other
+DCPHY parameters, please refer to the RK3588 data sheet.
+
+The RK3588 supports 2 DPHYs, `dphy0_hw` and `dphy1_hw`, which support "full" and "split" modes.
+
+### DPHY0
+* Full mode: The node name used is `csi2_dphy0`, and supports up to 4 lanes.
+* Split mode: split into two phys for use, named `csi2_dphy1` (lanes 0 and 1) and `csi2_dphy2` (lanes 2 and 3). Each phy supports up to 2 lanes.
+
+When configuring `dphy0_hw` for full mode, the link needs to be configured on `csi2_dphy1`, but the node name `csi2_dphy1` needs to be changed to `csi2_dphy0`, so the software can identify that full mode is being used.
+
+### DPHY1
+* Full mode: The node name used is `csi2_dphy3`, and supports up to 4 lanes.
+* Split mode: split into two phys for use, named `csi2_dphy4` (lanes 0 and 1) and `csi2_dphy5` (lanes 2 and 3). Each phy supports up to 2 lanes
+
+When configuring `dphy1_hw` for full mode, the link needs to be configured according on `csi2_dphy4`, but the node name
+`csi2_dphy4` needs to be changed to `csi2_dphy3`, so the software can identify that full mode is being used.
+
+### Other configuration notes
+
+* To use the above MIPI PHY nodes, you need to configure the corresponding physical node (`csi2_dcphy0_hw`/`csi2_dcphy1_hw`/`csi2_dphy0_hw`/`csi2_dphy1_hw`).
+* Each MIPI PHY needs a CSI2 module to parse the MIPI protocol (node nams `mipi0_csi2` through `mipi5_csi2`).
+* All camera data needs to pass through VICAP, and then link to ISP. RK3588 has one VICAP hardware, which supports up to 7 simultaneous input channels, 6 MIPI (noe names `rkcif_mipi_lvds0` through `rkcif_mipi_lvds5`) and 1 DVP (`rkcif_dvp`). The binding relationship of each node needs to be strictly in accordance with the block diagram node numbering.
+* The link relationship between each VICAP node and the ISP is indicated by corresponding virtual XXX_sditf.
+* The RK3588 has 2 ISP hardware blocks.  Each ISP can supports multiple virtual nodes; the software reads the image data of each channel from the DDR in turn through the read-back method. For a multi-camera setup, it is recommended to evenly distribute the
+data streams between the two ISPs.
+
+### ISP modes
+The ISP blocks support "pass-through" (or "straight-through") and "read-back" modes.
+* Pass-through: Image data passes directly from VICAP to ISP without intermediate storage in DDR. It should be noted that during HDR pass-through, only short frames are true pass-through, long frames need to exist in DDR, and the ISP reads from DDR.
+* Readback: refers to the data collected by VICAP to DDR. After the application obtains the data, it pushes the buffer address to the ISP, and the ISP then obtains the image data from DDR.
+
+When configuring the device tree, if an ISP is only configured with one virtual node, the pass-through mode is used by default, and if multiple virtual nodes are configured, the readback mode is used.
