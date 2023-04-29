@@ -39,7 +39,7 @@ Based on a machine-translated copy of Rockchip_Driver_Guide_VI_CN_v1.1.1.pdf. Co
 | rockchip-mipi-dphy-rx | v4l2_subdev | MIPI-DPHY configuration |
 | rkisp-bridge-ispp | v4l2_subdev | ISP output to ISPP (YUV) |
 | rkisp-ispp-subdev | v4l2_subdev | Format and size on sink pad == ISP output, max 4416x3312, min 66x258 |
-! rkispp_m_bypass | v4l2_vdevcapture | Full resolution, YUV format |
+| rkispp_m_bypass | v4l2_vdevcapture | Full resolution, YUV format |
 | rkispp_scale0 | v4l2_vdevcapture | YUV format, full or scaled resolution (range 1-8 ratio).  Max width 3264 (YUV422), 2080 (YUV420) |
 | rkispp_scale1 | v4l2_vdevcapture | YUV format, full or scaled resolution (range 2-8 ratio).  Max width 1280 |
 | rkispp_scale2 | v4l2_vdevcapture | YUV format, full or scaled resolution (range 1-8 ratio).  Max width 1280 |
