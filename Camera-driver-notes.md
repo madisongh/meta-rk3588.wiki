@@ -73,8 +73,8 @@ When configuring `dphy1_hw` for full mode, the link needs to be configured accor
 ### Other configuration notes
 
 * To use the above MIPI PHY nodes, you need to configure the corresponding physical node (`csi2_dcphy0_hw`/`csi2_dcphy1_hw`/`csi2_dphy0_hw`/`csi2_dphy1_hw`).
-* Each MIPI PHY needs a CSI2 module to parse the MIPI protocol (node nams `mipi0_csi2` through `mipi5_csi2`).
-* All camera data needs to pass through VICAP, and then link to ISP. RK3588 has one VICAP hardware, which supports up to 7 simultaneous input channels, 6 MIPI (noe names `rkcif_mipi_lvds0` through `rkcif_mipi_lvds5`) and 1 DVP (`rkcif_dvp`). The binding relationship of each node needs to be strictly in accordance with the block diagram node numbering.
+* Each MIPI PHY needs a CSI2 module to parse the MIPI protocol (node names `mipi0_csi2` through `mipi5_csi2`).
+* All camera data needs to pass through VICAP, and then link to ISP. RK3588 has one VICAP hardware, which supports up to 7 simultaneous input channels, 6 MIPI (node names `rkcif_mipi_lvds0` through `rkcif_mipi_lvds5`) and 1 DVP (`rkcif_dvp`). The binding relationship of each node needs to be strictly in accordance with the block diagram node numbering.
 * The link relationship between each VICAP node and the ISP is indicated by corresponding virtual XXX_sditf.
 * The RK3588 has 2 ISP hardware blocks.  Each ISP can supports multiple virtual nodes; the software reads the image data of each channel from the DDR in turn through the read-back method. For a multi-camera setup, it is recommended to evenly distribute the
 data streams between the two ISPs.
